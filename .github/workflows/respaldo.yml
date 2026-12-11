@@ -18,23 +18,9 @@ jobs:
       - name: Bajar la base de datos
         run: |
           mkdir -p respaldos/horas respaldos/dias
-          curl -sf "https://mundo-del-rol-default-rtdb.firebaseio.com/rol-127127.json" -o /tmp/nuevo.json
-          # Si sale casi vacío, no se guarda y la ejecución falla (GitHub te avisa por correo)
-          if [ "$(wc -c < /tmp/nuevo.json)" -lt 1000 ]; then
-            echo "El respaldo salió vacío o muy pequeño; no se guarda."
-            exit 1
-          fi
-          # Copia nueva solo si cambió algo desde la última
-          ULTIMO=$(find respaldos/horas -name '*.json' | sort | tail -n 1)
-          if [ -z "$ULTIMO" ] || ! cmp -s /tmp/nuevo.json "$ULTIMO"; then
-            cp /tmp/nuevo.json "respaldos/horas/respaldo-$(date -u +%F_%H%M).json"
-          fi
-          # Una copia por día
-          DIA="respaldos/dias/respaldo-$(date -u +%F).json"
-          [ -f "$DIA" ] || cp /tmp/nuevo.json "$DIA"
-          # Limpieza: últimas 100 copias recientes y últimos 60 días
-          find respaldos/horas -name '*.json' | sort | head -n -100 | xargs -r rm
-          find respaldos/dias -name '*.json' | sort | head -n -60 | xargs -r rm
+          curl --fail --show-error --silent "https://mundo-del-rol-default-rtdb.firebaseio.com/rol-127127.json" -o /tmp/nuevo.json
+          ls -l /tmp/nuevo.json
+          ...resto igual...
 
       - name: Guardar en el repositorio
         run: |
@@ -42,4 +28,5 @@ jobs:
           git config user.email "actions@github.com"
           git add respaldos
           git commit -m "Respaldo $(date -u +%F)" || echo "Sin cambios que guardar"
+          git pull --rebase
           git push
